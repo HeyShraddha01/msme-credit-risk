@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+secrets.toml
+
+# Generated synthetic data, database and model artefacts
+data/raw/
+data/processed/
+data/database/
+models/*
+!models/.gitkeep
+
+# Generated report files (keep small Markdown summaries)
+reports/*.csv
+reports/**/*.csv
+reports/*.json
+reports/**/*.json
+reports/*.npy
+reports/**/*.npy
+reports/*.png
+reports/**/*.png
+
+# Local browser captures may contain personal tabs/notifications
+Screenshots/
+screenshots/
+
+# Playwright / browser test output
+test-results/
+playwright-report/
+*.webm
+
+# Rederive learning record is private
+.rederive/
+
+# OS
+.DS_Store
+
+# Logs
+*.log
