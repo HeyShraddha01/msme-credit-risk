@@ -14,6 +14,7 @@ if str(PROJECT_ROOT) not in sys.path:
 import streamlit as st
 
 from app.styles import theme
+from app.services import data_service as ds
 from app.pages import (overview, early_warning, workbench, account,
                        model_perf, collections_perf, methodology, atlas_home)
 
@@ -88,6 +89,9 @@ def main() -> None:
 
     try:
         with st.spinner("Loading data ..."):
+            ds.ensure_database()
+            if choice not in (ATLAS_HOME, "Collections Performance"):
+                ds.ensure_model_artifacts()
             if choice == ATLAS_HOME:
                 atlas_home.render(_navigate_from_atlas_node)
             else:

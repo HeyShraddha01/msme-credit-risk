@@ -22,10 +22,69 @@ DB_PATH = str(config.DB_PATH)
 # Connection & models (cached resources)
 # ---------------------------------------------------------------------------
 @st.cache_resource(show_spinner=False)
+def _generate_database_if_missing() -> None:
+    if Path(DB_PATH).exists():
+        return
+
+    from src.data_generation.generate import generate_all
+    from src.database.loader import build_database
+    from src.data_quality.checks import write_quality_report
+
+    generate_all(verbose=False)
+    conn = build_database()
+    try:
+        write_quality_report(conn)
+    finally:
+        conn.close()
+
+
+def ensure_database() -> None:
+    """Generate the synthetic portfolio on a fresh Streamlit Cloud instance."""
+    if Path(DB_PATH).exists():
+        return
+    with st.status("Preparing the synthetic portfolio for this app instance…", expanded=True) as status:
+        status.write("Generating borrower, loan, repayment, and collection records.")
+        status.write("The first launch can take a few minutes while the portfolio is created.")
+        _generate_database_if_missing()
+        status.update(label="Synthetic portfolio is ready.", state="complete", expanded=False)
+
+
+@st.cache_resource(show_spinner=False)
+def _train_models_if_missing() -> None:
+    primary = config.MODELS_DIR / "primary_scorecard.joblib"
+    secondary = config.MODELS_DIR / "secondary_scorecard.joblib"
+    metrics = config.REPORTS_DIR / "model_metrics.json"
+    if primary.exists() and secondary.exists() and metrics.exists():
+        return
+
+    from src.database.schema import connect
+    from src.models.train import train_all
+
+    conn = connect()
+    try:
+        train_all(conn)
+    finally:
+        conn.close()
+
+
+def ensure_model_artifacts() -> None:
+    """Train the models once when a chapter needs scores or validation output."""
+    primary = config.MODELS_DIR / "primary_scorecard.joblib"
+    secondary = config.MODELS_DIR / "secondary_scorecard.joblib"
+    metrics = config.REPORTS_DIR / "model_metrics.json"
+    if primary.exists() and secondary.exists() and metrics.exists():
+        return
+    with st.status("Training risk models for this app instance…", expanded=True) as status:
+        status.write("Building features and fitting scorecards and benchmark models.")
+        status.write("The first model view can take several minutes to prepare.")
+        _train_models_if_missing()
+        status.update(label="Risk models and validation reports are ready.", state="complete", expanded=False)
+
+
+@st.cache_resource(show_spinner=False)
 def get_db() -> sqlite3.Connection:
     if not Path(DB_PATH).exists():
-        raise FileNotFoundError(
-            "Database not found. Run `python run.py setup` first.")
+        raise FileNotFoundError("Portfolio data is not initialized. Start the app through app/streamlit_app.py.")
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
@@ -84,7 +143,12 @@ def load_collections() -> pd.DataFrame:
 def load_features() -> pd.DataFrame:
     path = config.DATA_PROCESSED_DIR / "features.csv"
     if not path.exists():
-        raise FileNotFoundError("features.csv not found. Run the training pipeline.")
+        from src.feature_engineering.build_features import build_features
+
+        df = build_features(get_db())
+        path.parent.mkdir(parents=True, exist_ok=True)
+        df.to_csv(path, index=False)
+        return df
     df = pd.read_csv(path)
     df["snapshot_date"] = pd.to_datetime(df["snapshot_date"])
     return df
