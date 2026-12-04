@@ -1,6 +1,16 @@
 """MSME Credit Risk & Collections Intelligence Platform — Streamlit dashboard."""
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+# Streamlit Cloud can launch this file with the app directory as its import
+# root. Add the repository root explicitly so `app.*` and `src.*` imports
+# resolve the same way as they do when launched from the project root.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 import streamlit as st
 
 from app.styles import theme
